@@ -6,8 +6,10 @@ This package provides fast text pagination.
 
 ```dart
 class Segmentation extends StatefulWidget {
+  const Segmentation({super.key});
+
   @override
-  _SegmentationState createState() => _SegmentationState();
+  State<Segmentation> createState() => _SegmentationState();
 }
 
 class _SegmentationState extends State<Segmentation> {
@@ -16,15 +18,15 @@ class _SegmentationState extends State<Segmentation> {
   int currentPage = 0;
   double fontSize = 26.0;
   double letterSpacing = 3.0;
-  double height = 1.5;
+  double lineHeight = 1.5;
 
   @override
   void initState() {
-    loadText();
     super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) => loadText());
   }
 
-  void loadText() async {
+  void loadText() {
     rawText = '''
               Flutter is an open-source UI software development kit created by Google.
               It is used to develop applications for Android, iOS, Linux, Mac, Windows, Google Fuchsia,[4] and the web from a single codebase.[5]
@@ -38,11 +40,20 @@ class _SegmentationState extends State<Segmentation> {
               This major update brought official support for web-based applications as well as early-access desktop application support for Windows, MacOS, and Linux.[9]
               On March 3, 2021, Google released Flutter 2 during an online Flutter Engage event.
               ''';
-    double height = MediaQueryData.fromWindow(window).size.height;
-    double width = MediaQueryData.fromWindow(window).size.width;
+    final MediaQueryData mediaQuery = MediaQuery.of(context);
+    final double pageHeight = mediaQuery.size.height;
+    final double pageWidth = mediaQuery.size.width;
     setState(() {
       isDone = Pagination.setPage(
-          rawText, height, width, 'Roboto', fontSize, letterSpacing, height);
+        rawText,
+        pageHeight,
+        pageWidth,
+        'Roboto',
+        fontSize,
+        letterSpacing,
+        lineHeight,
+        textScaler: mediaQuery.textScaler,
+      );
     });
   }
 
@@ -52,12 +63,16 @@ class _SegmentationState extends State<Segmentation> {
           ? Text(
               Pagination.pageText(currentPage),
               style: TextStyle(
-                  fontSize: fontSize, letterSpacing: letterSpacing, height: height),
+                  fontSize: fontSize,
+                  letterSpacing: letterSpacing,
+                  height: lineHeight),
             )
           : Text(
               '',
               style: TextStyle(
-                  fontSize: fontSize, letterSpacing: letterSpacing, height: height),
+                  fontSize: fontSize,
+                  letterSpacing: letterSpacing,
+                  height: lineHeight),
             ));
 }
 ```

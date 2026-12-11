@@ -1,14 +1,14 @@
-import 'dart:ui';
-
+// ignore: deprecated_member_use
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:text_pagination/text_pagination.dart';
 
 void main() {
-  runApp(MyApp());
+  runApp(const MyApp());
 }
 
 class MyApp extends StatelessWidget {
+  const MyApp({super.key});
+
   // This widget is the root of your application.
   @override
   Widget build(BuildContext context) {
@@ -17,18 +17,18 @@ class MyApp extends StatelessWidget {
       theme: ThemeData(
         primarySwatch: Colors.blue,
       ),
-      home: MyHomePage(title: 'Flutter Demo Home Page'),
+      home: const MyHomePage(title: 'Flutter Demo Home Page'),
     );
   }
 }
 
 class MyHomePage extends StatefulWidget {
-  MyHomePage({Key key, this.title}) : super(key: key);
+  const MyHomePage({super.key, required this.title});
 
   final String title;
 
   @override
-  _MyHomePageState createState() => _MyHomePageState();
+  State<MyHomePage> createState() => _MyHomePageState();
 }
 
 class _MyHomePageState extends State<MyHomePage> {
@@ -37,15 +37,32 @@ class _MyHomePageState extends State<MyHomePage> {
   int currentPage = 0;
   double fontSize = 26.0;
 
-  void _incrementCounter() async {
-    rawText = await rootBundle.loadString('assets/Lorem ipsum.txt');
-    double height = MediaQueryData.fromWindow(window).size.height;
-    double padding = MediaQueryData.fromWindow(window).padding.top +
-        MediaQueryData.fromWindow(window).padding.bottom + 204.0;
-    height -= padding;
-    double width = MediaQueryData.fromWindow(window).size.width;
+  Future<void> _incrementCounter() async {
+    final AssetBundle assetBundle = DefaultAssetBundle.of(context);
+    final MediaQueryData mediaQuery = MediaQuery.of(context);
+    final double padding =
+        mediaQuery.padding.top + mediaQuery.padding.bottom + 204.0;
+    final double height = mediaQuery.size.height - padding;
+    final double width = mediaQuery.size.width;
+    final TextScaler textScaler = mediaQuery.textScaler;
+
+    rawText = await assetBundle.loadString('assets/Lorem ipsum.txt');
+    if (!mounted) {
+      return;
+    }
+
     setState(() {
-      isDone = Pagination.setPage(rawText, height, width, 'Roboto', fontSize, 3.0, 1.5);
+      currentPage = 0;
+      isDone = Pagination.setPage(
+        rawText,
+        height,
+        width,
+        'Roboto',
+        fontSize,
+        3.0,
+        1.5,
+        textScaler: textScaler,
+      );
     });
   }
 
@@ -81,10 +98,20 @@ class _MyHomePageState extends State<MyHomePage> {
                       size: 24,
                     ),
                     onPressed: () {
+                      final TextScaler textScaler =
+                          MediaQuery.textScalerOf(context);
                       setState(() {
-                        isDone = false;
                         fontSize = 26.0;
-                        isDone = Pagination.setStyle('Roboto', fontSize, 3.0, 1.5);
+                        isDone = Pagination.setStyle(
+                          'Roboto',
+                          fontSize,
+                          3.0,
+                          1.5,
+                          textScaler: textScaler,
+                        );
+                        final int pageLen = Pagination.pageLength();
+                        currentPage =
+                            pageLen == 0 ? 0 : currentPage.clamp(0, pageLen - 1);
                       });
                     }),
                 IconButton(
@@ -93,10 +120,20 @@ class _MyHomePageState extends State<MyHomePage> {
                       size: 32,
                     ),
                     onPressed: () {
+                      final TextScaler textScaler =
+                          MediaQuery.textScalerOf(context);
                       setState(() {
-                        isDone = false;
                         fontSize = 32.0;
-                        isDone = Pagination.setStyle('Roboto', fontSize, 3.0, 1.5);
+                        isDone = Pagination.setStyle(
+                          'Roboto',
+                          fontSize,
+                          3.0,
+                          1.5,
+                          textScaler: textScaler,
+                        );
+                        final int pageLen = Pagination.pageLength();
+                        currentPage =
+                            pageLen == 0 ? 0 : currentPage.clamp(0, pageLen - 1);
                       });
                     }),
               ],
@@ -122,7 +159,8 @@ class _MyHomePageState extends State<MyHomePage> {
                 if (currentPage < Pagination.pageLength() - 1) currentPage++;
                 break;
               case 3:
-                currentPage = Pagination.pageLength() - 1;
+                final int lastPage = Pagination.pageLength() - 1;
+                currentPage = lastPage < 0 ? 0 : lastPage;
             }
           });
         },
